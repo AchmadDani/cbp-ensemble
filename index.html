@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grading System - Pembelajaran Mesin (AdaBoost)</title>
+  <style>
+    :root {
+      --ikn-maroon: #7b1e1e;
+      --ikn-maroon-dark: #5f1616;
+      --ikn-coral-scroll: #c87b6f;
+      --bg-page: #f3f4f6;
+      --bg-paper: #ffffff;
+      --text-primary: #374151;
+      --text-strong: #1f2937;
+      --text-muted: #6b7280;
+      --hairline: #efefef;
+      --field-border: #d8dce3;
+      --field-focus: #7b1e1e;
+      --correct-bg: #f0fdf4;
+      --correct-border: #22c55e;
+      --wrong-bg: #fef2f2;
+      --wrong-border: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ==================== TOP NAVBAR (IKN STYLE) ==================== */
+    .ikn-navbar {
+      background: #ffffff;
+      border-bottom: 2px solid var(--ikn-maroon);
+      padding: 10px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .ikn-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ikn-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background-color: var(--ikn-maroon);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.4px;
+    }
+
+    .ikn-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .ikn-brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .ikn-brand-sub {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .ikn-nav-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-select {
+      padding: 5px 9px;
+      border: 1px solid var(--field-border);
+      border-radius: 6px;
+      background: #ffffff;
+      color: var(--text-strong);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .nav-select:focus {
+      outline: none;
+      border-color: var(--ikn-maroon);
+    }
+
+    .nav-btn {
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--field-border);
+      background: #ffffff;
+      color: var(--text-strong);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: #f9fafb;
+      border-color: #b8bec8;
+    }
+
+    .nav-btn-maroon {
+      background: var(--ikn-maroon);
+      border-color: var(--ikn-maroon);
+      color: #ffffff;
+    }
+
+    .nav-btn-maroon:hover {
+      background: var(--ikn-maroon-dark);
+      border-color: var(--ikn-maroon-dark);
+    }
+
+    /* ==================== SINGLE WHITE PAPER SHEET ==================== */
+    .page-wrapper {
+      max-width: 1120px;
+      margin: 18px auto 32px auto;
+      padding: 0 16px;
+    }
+
+    .ikn-sheet {
+      background: var(--bg-paper);
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      padding: 18px 36px 34px 36px;
+    }
+
+    /* Minimalist IKN Tabs */
+    .ikn-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 20px;
+    }
+
+    .ikn-tab {
+      background: none;
+      border: none;
+      padding: 8px 16px 10px 16px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .ikn-tab:hover {
+      color: var(--text-strong);
+    }
+
+    .ikn-tab.active {
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .ikn-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background-color: #4b5563;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Soal Heading & Intro */
+    .soal-heading {
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--text-strong);
+      margin-bottom: 16px;
+    }
+
+    .soal-paragraph {
+      font-size: 13.5px;
+      color: var(--text-primary);
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .status-note {
+      display: none;
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      border: 1px solid transparent;
+    }
+
+    .status-note.show {
+      display: block;
+    }
+
+    .status-info {
+      background: #f8fafc;
+      border-color: #e2e8f0;
+      color: #334155;
+    }
+
+    .status-success {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+
+    .status-warn {
+      background: #fffbeb;
+      border-color: #fde68a;
+      color: #92400e;
+    }
+
+    /* ==================== DATA SET TOP TABLE (NO SCROLL NEEDED) ==================== */
+    .section-subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 10px 0 8px 0;
+    }
+
+    .dataset-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+
+    .dataset-table td {
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 13px;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    .dataset-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dataset-label {
+      width: 120px;
+      padding-left: 0 !important;
+      font-weight: 600;
+    }
+
+    .ds-edit-num {
+      width: 64px;
+      padding: 4px 6px;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      background: #ffffff;
+      transition: all 0.15s ease;
+    }
+
+    .ds-edit-num:hover {
+      border-color: #b8bec8;
+    }
+
+    .ds-edit-num:focus {
+      outline: none;
+      border-color: var(--ikn-maroon);
+      box-shadow: 0 0 0 2px rgba(123, 30, 30, 0.1);
+    }
+
+    .ds-edit-num.is-missing,
+    .ds-edit-sel.is-missing {
+      border-color: var(--wrong-border);
+      background-color: var(--wrong-bg);
+    }
+
+    .ds-edit-sel {
+      width: 56px;
+      padding: 4px 4px;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    .ds-edit-sel:hover,
+    .ds-edit-sel:focus {
+      outline: none;
+      border-color: var(--ikn-maroon);
+    }
+
+    /* ==================== MAIN UNIFIED HORIZONTAL SCROLL TABLE ==================== */
+    .ikn-scroll-area {
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    /* Custom maroon/coral scrollbar matching IKN screenshot */
+    .ikn-scroll-area::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .ikn-scroll-area::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+
+    .ikn-scroll-area::-webkit-scrollbar-thumb {
+      background: var(--ikn-coral-scroll);
+      border-radius: 4px;
+    }
+
+    .ikn-scroll-area::-webkit-scrollbar-thumb:hover {
+      background: var(--ikn-maroon);
+    }
+
+    .ikn-grid-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+    }
+
+    .ikn-grid-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--hairline);
+      vertical-align: middle;
+      text-align: left;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .ikn-grid-table tr.row-no-border td {
+      border-bottom: none;
+    }
+
+    .ikn-grid-table tr.row-highlight td {
+      background-color: #f9fafb;
+    }
+
+    .ikn-grid-table td.col-label {
+      width: 255px;
+      min-width: 255px;
+      padding-left: 0;
+      padding-right: 18px;
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      z-index: 3;
+    }
+
+    .ikn-grid-table tr.row-highlight td.col-label {
+      background: #f9fafb;
+    }
+
+    .ikn-grid-table td.col-data {
+      width: 132px;
+      min-width: 132px;
+    }
+
+    .ikn-model-title td {
+      padding-top: 22px;
+      padding-bottom: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .ikn-update-title td {
+      padding-top: 18px;
+      padding-bottom: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-strong);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .row-subtext {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    /* Inline Rule Controls (looks like plain text until hovered/edited) */
+    .rule-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13.5px;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .rule-inline select,
+    .rule-inline input {
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-strong);
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      padding: 1px 4px;
+      cursor: pointer;
+    }
+
+    .rule-inline input {
+      width: 44px;
+      text-align: center;
+      cursor: text;
+    }
+
+    .rule-inline select:hover,
+    .rule-inline input:hover,
+    .rule-inline select:focus,
+    .rule-inline input:focus {
+      outline: none;
+      border-color: var(--field-border);
+      background: #f9fafb;
+    }
+
+    /* ==================== IKN FIELD + EMBEDDED COPY BUTTON ==================== */
+    .ikn-field-box {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 106px;
+      height: 36px;
+      border: 1px solid var(--field-border);
+      border-radius: 7px;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .ikn-field-box:focus-within {
+      border-color: var(--field-focus);
+      box-shadow: 0 0 0 2px rgba(123, 30, 30, 0.1);
+    }
+
+    .ikn-field-box.is-correct {
+      border-color: var(--correct-border);
+      background-color: var(--correct-bg);
+    }
+
+    .ikn-field-box.is-wrong {
+      border-color: var(--wrong-border);
+      background-color: var(--wrong-bg);
+    }
+
+    .ikn-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0 28px 0 10px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      outline: none;
+    }
+
+    .ikn-select {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0 26px 0 10px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .ikn-copy-btn {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: #9ca3af;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      padding: 0;
+    }
+
+    .ikn-copy-btn:hover {
+      background: #f3f4f6;
+      color: var(--ikn-maroon);
+    }
+
+    .ikn-copy-btn.copied {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .ikn-copy-btn svg {
+      width: 13px;
+      height: 13px;
+      pointer-events: none;
+    }
+
+    /* Bottom Submit Row */
+    .submit-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 22px;
+      padding-top: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .submit-btn {
+      padding: 8px 20px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #f9fafb;
+      color: var(--text-strong);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--ikn-maroon);
+      border-color: var(--ikn-maroon);
+      color: #ffffff;
+    }
+
+    /* Native Math Typography (Matches IKN serif math) */
+    .m-math {
+      display: inline-flex;
+      align-items: center;
+      font-family: "Cambria Math", "Times New Roman", Times, Georgia, serif;
+      font-size: 15px;
+      color: #1f2937;
+      gap: 1px;
+    }
+
+    .m-math i {
+      font-style: italic;
+    }
+
+    .m-math sub,
+    .m-math sup {
+      font-size: 0.72em;
+      line-height: 0;
+    }
+
+    .m-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      font-size: 0.92em;
+      line-height: 1.15;
+    }
+
+    .m-frac-num {
+      border-bottom: 1.2px solid #1f2937;
+      padding: 0 4px 1px 4px;
+    }
+
+    .m-frac-den {
+      padding: 1px 4px 0 4px;
+    }
+
+    .m-sum {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 4px;
+      line-height: 1;
+    }
+
+    .m-sum-sym {
+      font-size: 1.45em;
+      line-height: 0.95;
+    }
+
+    .m-sum-lim {
+      font-size: 0.65em;
+    }
+
+    /* ==================== EXPLANATION SECTION BELOW ==================== */
+    .explain-card {
+      margin-top: 22px;
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      padding: 22px 36px;
+    }
+
+    .explain-heading {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-strong);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .explain-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .explain-box {
+      background: #f9fafb;
+      border: 1px solid #eceef2;
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .explain-box h4 {
+      font-size: 13px;
+      color: var(--ikn-maroon);
+      margin-bottom: 6px;
+    }
+
+    .explain-box ul {
+      padding-left: 16px;
+      line-height: 1.65;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      padding: 0 5px;
+      border-radius: 4px;
+      color: #111827;
+    }
+
+    /* ==================== TAB TEORI (EXACT IKN STYLE) ==================== */
+    .teori-wrapper {
+      padding: 8px 0 18px 0;
+    }
+
+    .teori-title {
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--text-strong);
+      margin-bottom: 24px;
+    }
+
+    .teori-algo {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .algo-row {
+      margin: 14px 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: "Cambria Math", "Times New Roman", Times, Georgia, serif;
+      font-size: 16px;
+      color: #111827;
+    }
+
+    .algo-row.indent {
+      margin-left: 44px;
+    }
+
+    .algo-row.indent-deep {
+      margin-left: 88px;
+    }
+
+    .algo-kw {
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .ikn-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1f2937;
+      color: #ffffff;
+      padding: 9px 15px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Dataset Scroll Wrapper (for mobile horizontal scroll) */
+    .dataset-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+    }
+
+    .dataset-scroll .dataset-table {
+      margin-bottom: 0;
+    }
+
+    .dataset-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .dataset-scroll::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 4px;
+    }
+
+    .dataset-scroll::-webkit-scrollbar-thumb {
+      background: var(--ikn-coral-scroll);
+      border-radius: 4px;
+    }
+
+    .ikn-scroll-area {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .mobile-scroll-hint {
+      display: none;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    /* ==================== MOBILE RESPONSIVE ==================== */
+    @media (max-width: 768px) {
+      .ikn-navbar {
+        position: static;
+        padding: 12px 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .ikn-nav-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .nav-select,
+      .nav-btn {
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 8px;
+        font-size: 12.5px;
+        text-align: center;
+      }
+
+      .page-wrapper {
+        margin: 10px auto 24px auto;
+        padding: 0 8px;
+      }
+
+      .ikn-sheet {
+        padding: 14px 14px 24px 14px;
+      }
+
+      .ikn-tabs {
+        margin-bottom: 16px;
+      }
+
+      .ikn-tab {
+        padding: 8px 14px 10px 14px;
+      }
+
+      .soal-heading {
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+
+      .soal-paragraph {
+        font-size: 13px;
+        line-height: 1.6;
+        margin-bottom: 18px;
+      }
+
+      .mobile-scroll-hint {
+        display: block;
+      }
+
+      /* Dataset sticky label on phone */
+      .dataset-table {
+        min-width: 720px;
+      }
+
+      .dataset-label {
+        width: 72px;
+        min-width: 72px;
+        position: sticky;
+        left: 0;
+        background: #ffffff;
+        z-index: 2;
+        box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.08);
+        padding-right: 8px !important;
+      }
+
+      .ds-edit-num {
+        width: 60px;
+        height: 34px;
+        font-size: 13px;
+      }
+
+      .ds-edit-sel {
+        width: 56px;
+        height: 34px;
+        font-size: 13px;
+      }
+
+      /* Main workspace table compact sticky column on phone */
+      .ikn-grid-table td {
+        padding: 8px 6px;
+        font-size: 12.5px;
+      }
+
+      .ikn-grid-table td.col-label {
+        width: 146px;
+        min-width: 146px;
+        max-width: 146px;
+        padding-right: 10px;
+        white-space: normal;
+        word-break: break-word;
+        box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.08);
+      }
+
+      .ikn-grid-table td.col-label .m-math {
+        font-size: 13px;
+        flex-wrap: wrap;
+      }
+
+      .ikn-grid-table td.col-data {
+        width: 112px;
+        min-width: 112px;
+      }
+
+      .ikn-field-box {
+        width: 100px;
+        height: 36px;
+      }
+
+      .ikn-input {
+        padding: 0 26px 0 8px;
+        font-size: 13px;
+      }
+
+      .ikn-select {
+        padding: 0 24px 0 8px;
+        font-size: 13px;
+      }
+
+      .ikn-copy-btn {
+        width: 24px;
+        height: 24px;
+        right: 3px;
+      }
+
+      .rule-inline {
+        font-size: 12.5px;
+      }
+
+      .submit-row {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 10px 16px;
+        font-size: 14px;
+      }
+
+      .explain-card {
+        margin-top: 14px;
+        padding: 16px 14px;
+      }
+
+      .explain-grid {
+        grid-template-columns: 1fr;
+      }
+
+      /* Teori tab on phone */
+      .teori-algo {
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+
+      .algo-row {
+        font-size: 14px;
+        gap: 6px;
+        margin: 12px 0;
+      }
+
+      .algo-row.indent {
+        margin-left: 14px;
+      }
+
+      .algo-row.indent-deep {
+        margin-left: 26px;
+      }
+
+      .toast {
+        left: 16px;
+        right: 16px;
+        bottom: 14px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP NAVBAR -->
+  <header class="ikn-navbar">
+    <div class="ikn-brand">
+      <div class="ikn-logo">IKN</div>
+      <div class="ikn-brand-text">
+        <span class="ikn-brand-title">Grading System</span>
+        <span class="ikn-brand-sub">Pembelajaran Mesin</span>
+      </div>
+    </div>
+
+    <div class="ikn-nav-tools">
+      <select id="presetSelect" class="nav-select" title="Pilih Preset Soal" onchange="applyPreset(this.value)">
+        <option value="soal1">Preset 1 (x₁ = 7.84)</option>
+        <option value="soal2" selected>Preset 2 (x₁ = 1.15)</option>
+      </select>
+
+      <select id="decimalSelect" class="nav-select" title="Presisi Desimal" onchange="onDecimalChange()">
+        <option value="2">2 desimal</option>
+        <option value="3">3 desimal</option>
+        <option value="4" selected>4 desimal</option>
+        <option value="5">5 desimal</option>
+      </select>
+
+      <button type="button" class="nav-btn" onclick="clearAnswersOnly()">Kosongkan Jawaban</button>
+      <button type="button" class="nav-btn" onclick="clearAllFields()">Kosongkan Semua</button>
+      <button type="button" class="nav-btn nav-btn-maroon" onclick="calculateAndFill()">Hitung</button>
+      <button type="button" class="nav-btn" onclick="resetCurrentPreset()">Reset</button>
+    </div>
+  </header>
+
+  <!-- MAIN PAPER SHEET -->
+  <div class="page-wrapper">
+    <main class="ikn-sheet">
+      <!-- Tabs -->
+      <div class="ikn-tabs">
+        <button type="button" class="ikn-tab active" onclick="switchTab('soal', this)">Soal</button>
+        <button type="button" class="ikn-tab" onclick="switchTab('teori', this)">Teori</button>
+      </div>
+
+      <!-- ==================== TAB SOAL ==================== -->
+      <section id="tab-soal" class="tab-panel active">
+        <h1 class="soal-heading">Soal</h1>
+        <p class="soal-paragraph">
+          Suatu algoritma boosting yang terdiri dari 3 weak model dikembangkan secara sekuensial menggunakan dataset yang
+          terdiri dari 10 data point. Selesaikanlah algoritma boosting tersebut dengan menggunakan metode Adaboost untuk
+          menghitung bobot dari setiap weak model dan bobot dari setiap data point setelah iterasi pertama. Selanjutnya, gunakan
+          algoritma boosting tersebut untuk memprediksi kelas dari data point dari dataset.
+        </p>
+
+        <div id="statusNote" class="status-note"></div>
+
+        <!-- Data Set (Editable inline) -->
+        <div class="section-subtitle">Data Set <span style="color:#9ca3af; font-size:11.5px;">(klik angka x<sub>i</sub> / y<sub>i</sub> untuk custom)</span></div>
+        <div class="mobile-scroll-hint">&larr; Geser tabel ke kiri/kanan untuk melihat semua 10 data &rarr;</div>
+        <div class="dataset-scroll">
+          <table class="dataset-table" id="datasetTable">
+            <tbody id="datasetTbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Unified Scrollable Workspace: MODEL 1, MODEL 2, MODEL 3, Prediksi Akhir -->
+        <div class="ikn-scroll-area">
+          <table class="ikn-grid-table" id="mainWorkspaceTable"></table>
+        </div>
+
+        <div class="submit-row">
+          <div id="accuracyInline" style="font-size: 12.5px; color: var(--text-muted);"></div>
+          <button type="button" class="submit-btn" onclick="calculateAndFill()">Hitung</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB TEORI ==================== -->
+      <section id="tab-teori" class="tab-panel">
+        <div class="teori-wrapper">
+          <h2 class="teori-title">Algoritma Adaboost</h2>
+
+          <div class="teori-algo">
+            <div class="algo-row indent">
+              <span class="algo-kw">Data:</span>
+              <span class="m-math">(<i>x</i><sub>1</sub>, <i>y</i><sub>1</sub>), …, (<i>x</i><sub><i>m</i></sub>, <i>y</i><sub><i>m</i></sub>) &isin; &#x1D4B3; &times; {&minus;1, 1}</span>
+            </div>
+
+            <div class="algo-row indent">
+              <span class="algo-kw">Initialize:</span>
+              <span class="m-math">
+                <i>W</i><sub>0</sub>(<i>i</i>) =
+                <span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den"><i>m</i></span></span>,
+                &nbsp;&nbsp;<i>i</i> = 1, …, <i>m</i>
+              </span>
+            </div>
+
+            <div class="algo-row" style="margin-top: 22px;">
+              <span class="algo-kw">for</span>
+              <span class="m-math"><i>t</i> = 1, …, <i>T</i></span>
+              <span class="algo-kw">do</span>
+            </div>
+
+            <div class="algo-row indent-deep">
+              <span>Train a weak learner <span class="m-math"><i>h</i><sub><i>t</i></sub> : &#x1D4B3; &rarr; {&minus;1, 1}</span> w.r.t. <span class="m-math"><i>W</i><sub><i>t</i>&minus;1</sub></span></span>
+            </div>
+
+            <div class="algo-row indent-deep">
+              <span class="m-math">
+                &epsilon;<sub><i>t</i></sub> =
+                <span class="m-sum"><span class="m-sum-lim"><i>m</i></span><span class="m-sum-sym">&sum;</span><span class="m-sum-lim"><i>i</i>=1</span></span>
+                <i>W</i><sub><i>t</i>&minus;1</sub>(<i>i</i>) &#x1D7D9;<sub><i>h</i><sub><i>t</i></sub>(<i>x</i><sub><i>i</i></sub>) &ne; <i>y</i><sub><i>i</i></sub></sub>
+              </span>
+            </div>
+
+            <div class="algo-row indent-deep">
+              <span class="m-math">
+                &alpha;<sub><i>t</i></sub> =
+                <span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den">2</span></span>
+                log<span style="font-size:1.35em;">(</span>
+                <span class="m-frac"><span class="m-frac-num">1 &minus; &epsilon;<sub><i>t</i></sub></span><span class="m-frac-den">&epsilon;<sub><i>t</i></sub></span></span>
+                <span style="font-size:1.35em;">)</span>
+              </span>
+            </div>
+
+            <div class="algo-row indent-deep">
+              <span class="m-math">
+                <i>W</i><sub><i>t</i></sub>(<i>i</i>) =
+                <span class="m-frac">
+                  <span class="m-frac-num"><i>W</i><sub><i>t</i>&minus;1</sub>(<i>i</i>) exp(&minus;&alpha;<sub><i>t</i></sub> <i>y</i><sub><i>i</i></sub> <i>h</i><sub><i>t</i></sub>(<i>x</i><sub><i>i</i></sub>))</span>
+                  <span class="m-frac-den"><i>Z</i><sub><i>t</i></sub></span>
+                </span>,
+                &nbsp;&nbsp;<i>i</i> = 1, …, <i>m</i>
+              </span>
+            </div>
+
+            <div class="algo-row indent-deep">
+              <span class="m-math">
+                <i>Z</i><sub><i>t</i></sub> =
+                <span class="m-sum"><span class="m-sum-lim"><i>m</i></span><span class="m-sum-sym">&sum;</span><span class="m-sum-lim"><i>i</i>=1</span></span>
+                <i>W</i><sub><i>t</i>&minus;1</sub>(<i>i</i>) exp(&minus;&alpha;<sub><i>t</i></sub> <i>y</i><sub><i>i</i></sub> <i>h</i><sub><i>t</i></sub>(<i>x</i><sub><i>i</i></sub>))
+              </span>
+            </div>
+
+            <div class="algo-row indent">
+              <span class="algo-kw">end</span>
+            </div>
+
+            <div class="algo-row" style="margin-top: 22px;">
+              <span class="algo-kw">return</span>
+              <span class="m-math">
+                <i>H</i>(<i>x</i>) = sign<span style="font-size:1.35em;">(</span>
+                <span class="m-sum"><span class="m-sum-lim"><i>T</i></span><span class="m-sum-sym">&sum;</span><span class="m-sum-lim"><i>t</i>=1</span></span>
+                &alpha;<sub><i>t</i></sub> <i>h</i><sub><i>t</i></sub>(<i>x</i>)
+                <span style="font-size:1.35em;">)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Penjelasan Proses Step-by-Step Dinamis -->
+    <section class="explain-card" id="explainCard">
+      <div class="explain-heading">Penjelasan Proses Perhitungan (Otomatis Mengikuti Data Aktif)</div>
+      <div class="explain-grid" id="explanationGrid"></div>
+    </section>
+
+    <div class="ikn-footer">
+      Simulator Pembelajaran Mesin &middot; AdaBoost (3 Weak Models)
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Tersalin</div>
+
+  <script>
+    const PRESETS = {
+      soal1: {
+        name: "Preset 1",
+        x: [7.84, 7.12, 6.66, 1.73, 0.93, 1.69, 8.86, 8.77, 7.78, 9.72],
+        y: [-1, -1, -1, -1, -1, 1, -1, -1, -1, 1],
+        rules: [
+          { op: "<", threshold: 5, thenVal: 1, elseVal: -1 },
+          { op: "<", threshold: 8, thenVal: -1, elseVal: 1 },
+          { op: ">", threshold: 2, thenVal: 1, elseVal: -1 }
+        ]
+      },
+      soal2: {
+        name: "Preset 2",
+        x: [1.15, 0.02, 3.56, 2.19, 4.24, 7.98, 7.84, 1.68, 2.52, 2.67],
+        y: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1],
+        rules: [
+          { op: "<", threshold: 5, thenVal: 1, elseVal: -1 },
+          { op: "<", threshold: 8, thenVal: -1, elseVal: 1 },
+          { op: ">", threshold: 2, thenVal: 1, elseVal: -1 }
+        ]
+      }
+    };
+
+    const COPY_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>`;
+    const CHECK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    let state = {
+      x: [],
+      y: [],
+      rules: [],
+      decimals: 4,
+      solution: null
+    };
+
+    function evalRule(xVal, rule) {
+      let cond = false;
+      if (rule.op === "<") cond = xVal < rule.threshold;
+      else if (rule.op === "<=") cond = xVal <= rule.threshold;
+      else if (rule.op === ">") cond = xVal > rule.threshold;
+      else if (rule.op === ">=") cond = xVal >= rule.threshold;
+      return cond ? rule.thenVal : rule.elseVal;
+    }
+
+    function fmt(num, decimals = state.decimals) {
+      if (!isFinite(num)) return "∞";
+      const fixed = Number(num).toFixed(decimals);
+      return Number(fixed) === 0 ? (0).toFixed(decimals) : fixed;
+    }
+
+    function fmtClean(num, decimals = state.decimals) {
+      if (!isFinite(num)) return "∞";
+      if (num === 0) return "0";
+      const s = Number(num).toFixed(decimals);
+      return Number(s) === 0 ? "0" : s;
+    }
+
+    function computeAdaBoost() {
+      const m = state.x.length;
+      const w0 = Array(m).fill(1 / m);
+      const models = [];
+      let currentW = [...w0];
+
+      for (let t = 0; t < 3; t++) {
+        const rule = state.rules[t];
+        const h = state.x.map(xi => evalRule(xi, rule));
+        const weightedErr = h.map((hi, i) => (hi !== state.y[i] ? currentW[i] : 0));
+        const eps = weightedErr.reduce((a, b) => a + b, 0);
+
+        const safeEps = Math.min(Math.max(eps, 1e-12), 1 - 1e-12);
+        const alpha = 0.5 * Math.log((1 - safeEps) / safeEps);
+
+        let expTerms = null;
+        let Z = null;
+        let nextW = null;
+
+        if (t < 2) {
+          expTerms = currentW.map((wi, i) => wi * Math.exp(-alpha * state.y[i] * h[i]));
+          Z = expTerms.reduce((a, b) => a + b, 0);
+          nextW = expTerms.map(v => v / Z);
+        }
+
+        models.push({
+          t: t + 1,
+          rule: { ...rule },
+          wIn: [...currentW],
+          h,
+          weightedErr,
+          eps,
+          alpha,
+          expTerms,
+          Z,
+          wOut: nextW
+        });
+
+        if (nextW) currentW = nextW;
+      }
+
+      const contrib1 = models[0].h.map(hi => hi * models[0].alpha);
+      const contrib2 = models[1].h.map(hi => hi * models[1].alpha);
+      const contrib3 = models[2].h.map(hi => hi * models[2].alpha);
+      const sumContrib = state.x.map((_, i) => contrib1[i] + contrib2[i] + contrib3[i]);
+      const yPred = sumContrib.map(s => (s >= 0 ? 1 : -1));
+      const correctCount = yPred.filter((yp, i) => yp === state.y[i]).length;
+
+      state.solution = {
+        w0,
+        models,
+        final: { contrib1, contrib2, contrib3, sumContrib, yPred, correctCount, total: m }
+      };
+      return state.solution;
+    }
+
+    function makeTextField(id, expected) {
+      return `
+        <div class="ikn-field-box" id="box_${id}">
+          <input type="text" id="${id}" data-expected="${expected}" class="ikn-input" autocomplete="off">
+          <button type="button" class="ikn-copy-btn" title="Copy nilai" onclick="copyField('${id}', this)">${COPY_SVG}</button>
+        </div>
+      `;
+    }
+
+    function makeSelectField(id, expected) {
+      return `
+        <div class="ikn-field-box" id="box_${id}">
+          <select id="${id}" data-expected="${expected}" class="ikn-select">
+            <option value=""></option>
+            <option value="1">1</option>
+            <option value="-1">-1</option>
+          </select>
+          <button type="button" class="ikn-copy-btn" title="Copy nilai" onclick="copyField('${id}', this)">${COPY_SVG}</button>
+        </div>
+      `;
+    }
+
+    function makeRuleInline(idx) {
+      const r = state.rules[idx];
+      return `
+        <div class="rule-inline">
+          <span>if <span class="m-math"><b><i>x</i><sub><i>i</i></sub></b></span></span>
+          <select onchange="updateRule(${idx}, 'op', this.value)">
+            <option value="<" ${r.op === '<' ? 'selected' : ''}>&lt;</option>
+            <option value="<=" ${r.op === '<=' ? 'selected' : ''}>&le;</option>
+            <option value=">" ${r.op === '>' ? 'selected' : ''}>&gt;</option>
+            <option value=">=" ${r.op === '>=' ? 'selected' : ''}>&ge;</option>
+          </select>
+          <input type="number" step="any" value="${r.threshold}" onchange="updateRule(${idx}, 'threshold', this.value)">
+          <span>, then <span class="m-math"><b><i>y</i><sub><i>i</i></sub></b> =</span></span>
+          <select onchange="updateRule(${idx}, 'thenVal', this.value)">
+            <option value="1" ${r.thenVal === 1 ? 'selected' : ''}>+1</option>
+            <option value="-1" ${r.thenVal === -1 ? 'selected' : ''}>&minus;1</option>
+          </select>
+          <span>, else <span class="m-math"><b><i>y</i><sub><i>i</i></sub></b> =</span></span>
+          <select onchange="updateRule(${idx}, 'elseVal', this.value)">
+            <option value="1" ${r.elseVal === 1 ? 'selected' : ''}>+1</option>
+            <option value="-1" ${r.elseVal === -1 ? 'selected' : ''}>&minus;1</option>
+          </select>
+        </div>
+      `;
+    }
+
+    function renderDataset() {
+      const tbody = document.getElementById("datasetTbody");
+      const m = 10;
+      const w0 = (1 / m).toFixed(1);
+
+      let rx = `<tr><td class="dataset-label"><span class="m-math"><b><i>x</i><sub><i>i</i></sub></b></span></td>`;
+      let ry = `<tr><td class="dataset-label"><span class="m-math"><b><i>y</i><sub><i>i</i></sub></b></span></td>`;
+      let rw = `<tr><td class="dataset-label"><span class="m-math"><b><i>W</i><sub>0</sub>(<i>i</i>)</b></span></td>`;
+
+      for (let i = 0; i < m; i++) {
+        const xv = state.x[i] !== null && state.x[i] !== undefined ? state.x[i] : "";
+        const yv = state.y[i] !== null && state.y[i] !== undefined ? String(state.y[i]) : "";
+        rx += `<td><input type="number" step="any" id="ds_x_${i}" class="ds-edit-num" value="${xv}" placeholder="x${i + 1}" oninput="this.classList.remove('is-missing')"></td>`;
+        ry += `<td>
+          <select id="ds_y_${i}" class="ds-edit-sel" onchange="this.classList.remove('is-missing')">
+            <option value="" ${yv === "" ? "selected" : ""}></option>
+            <option value="1" ${yv === "1" ? "selected" : ""}>1</option>
+            <option value="-1" ${yv === "-1" ? "selected" : ""}>-1</option>
+          </select>
+        </td>`;
+        rw += `<td>${w0}</td>`;
+      }
+
+      tbody.innerHTML = rx + `</tr>` + ry + `</tr>` + rw + `</tr>`;
+    }
+
+    function readDatasetFromDOM() {
+      const xs = [];
+      const ys = [];
+      let hasMissing = false;
+
+      for (let i = 0; i < 10; i++) {
+        const xEl = document.getElementById(`ds_x_${i}`);
+        const yEl = document.getElementById(`ds_y_${i}`);
+        xEl.classList.remove("is-missing");
+        yEl.classList.remove("is-missing");
+
+        const rawX = xEl.value.trim().replace(",", ".");
+        const parsedX = parseFloat(rawX);
+        const rawY = yEl.value.trim();
+
+        if (rawX === "" || isNaN(parsedX)) {
+          xEl.classList.add("is-missing");
+          hasMissing = true;
+        }
+        if (rawY !== "1" && rawY !== "-1") {
+          yEl.classList.add("is-missing");
+          hasMissing = true;
+        }
+
+        xs.push(parsedX);
+        ys.push(parseInt(rawY, 10));
+      }
+
+      if (hasMissing) return null;
+      return { x: xs, y: ys };
+    }
+
+    function renderWorkspace() {
+      const table = document.getElementById("mainWorkspaceTable");
+      const m = state.x.length;
+      let html = `<tbody>`;
+
+      // MODEL 1, 2, 3
+      state.solution.models.forEach((mod, idx) => {
+        const t = mod.t;
+        const prevT = t - 1;
+
+        html += `
+          <tr class="ikn-model-title">
+            <td class="col-label">MODEL ${t}</td>
+            <td colspan="${m}"></td>
+          </tr>
+          <tr>
+            <td class="col-label">Rule</td>
+            <td colspan="${m}">${makeRuleInline(idx)}</td>
+          </tr>
+          <tr>
+            <td class="col-label"><span class="m-math"><b><i>x</i><sub><i>i</i></sub></b></span></td>
+            ${state.x.map(v => `<td class="col-data">${v}</td>`).join("")}
+          </tr>
+          <tr>
+            <td class="col-label"><span class="m-math"><b><i>y</i><sub><i>i</i></sub></b></span></td>
+            ${state.y.map(v => `<td class="col-data">${v}</td>`).join("")}
+          </tr>
+        `;
+
+        if (t === 1) {
+          html += `
+            <tr class="row-highlight">
+              <td class="col-label"><span class="m-math"><b><i>W</i><sub>0</sub>(<i>i</i>)</b></span></td>
+              ${mod.wIn.map(v => `<td class="col-data">${v.toFixed(1)}</td>`).join("")}
+            </tr>
+          `;
+        }
+
+        html += `
+          <tr>
+            <td class="col-label"><span class="m-math"><b><i>h</i><sub>${t}</sub>(<i>x</i><sub><i>i</i></sub>)</b></span></td>
+            ${mod.h.map((v, i) => `<td class="col-data">${makeSelectField(`m${t}_h_${i}`, v)}</td>`).join("")}
+          </tr>
+          <tr>
+            <td class="col-label">
+              <span class="m-math"><b><i>W</i><sub>${prevT}</sub>(<i>i</i>) &#x1D7D9;<sub><i>h</i><sub>${t}</sub>(<i>x</i><sub><i>i</i></sub>)&ne;<i>y</i><sub><i>i</i></sub></sub></b></span>
+              <span class="row-subtext">the weighted error of <span class="m-math" style="font-size:12.5px;"><b><i>h</i><sub>${t}</sub></b></span></span>
+            </td>
+            ${mod.weightedErr.map((v, i) => `<td class="col-data">${makeTextField(`m${t}_err_${i}`, fmtClean(v))}</td>`).join("")}
+          </tr>
+          <tr>
+            <td class="col-label"><span class="m-math"><b>&epsilon;<sub>${t}</sub></b></span></td>
+            <td colspan="${m}">${makeTextField(`m${t}_eps`, fmt(mod.eps))}</td>
+          </tr>
+          <tr>
+            <td class="col-label"><span class="m-math"><b>&alpha;<sub>${t}</sub></b></span></td>
+            <td colspan="${m}">${makeTextField(`m${t}_alpha`, fmt(mod.alpha))}</td>
+          </tr>
+        `;
+
+        if (t < 3) {
+          html += `
+            <tr class="ikn-update-title">
+              <td class="col-label">Update nilai bobot yang baru</td>
+              <td colspan="${m}"></td>
+            </tr>
+            <tr>
+              <td class="col-label">
+                <span class="m-math"><b><i>W</i><sub>${prevT}</sub>(<i>i</i>) &times; exp(&minus;&alpha;<sub>${t}</sub><i>y</i><sub><i>i</i></sub><i>h</i><sub>${t}</sub>(<i>x</i><sub><i>i</i></sub>))</b></span>
+              </td>
+              ${mod.expTerms.map((v, i) => `<td class="col-data">${makeTextField(`m${t}_exp_${i}`, fmt(v))}</td>`).join("")}
+            </tr>
+            <tr>
+              <td class="col-label"><span class="m-math"><b><i>Z</i><sub>${t}</sub></b></span></td>
+              <td colspan="${m}">${makeTextField(`m${t}_z`, fmt(mod.Z))}</td>
+            </tr>
+            <tr>
+              <td class="col-label"><span class="m-math"><b><i>W</i><sub>${t}</sub>(<i>i</i>)</b></span></td>
+              ${mod.wOut.map((v, i) => `<td class="col-data">${makeTextField(`m${t}_w_${i}`, fmt(v))}</td>`).join("")}
+            </tr>
+          `;
+        }
+      });
+
+      // PREDIKSI AKHIR
+      const f = state.solution.final;
+      html += `
+        <tr class="ikn-model-title">
+          <td class="col-label">Prediksi Akhir</td>
+          <td colspan="${m}"></td>
+        </tr>
+        <tr>
+          <td class="col-label"><span class="m-math"><b><i>x</i><sub><i>i</i></sub></b></span></td>
+          ${state.x.map(v => `<td class="col-data">${v}</td>`).join("")}
+        </tr>
+        <tr>
+          <td class="col-label"><span class="m-math"><b><i>y</i><sub><i>i</i></sub></b></span></td>
+          ${state.y.map(v => `<td class="col-data">${v}</td>`).join("")}
+        </tr>
+        <tr>
+          <td class="col-label"><span class="m-math"><b><i>h</i><sub>1</sub>(<i>x</i><sub><i>i</i></sub>) &times; &alpha;<sub>1</sub></b></span></td>
+          ${f.contrib1.map((v, i) => `<td class="col-data">${makeTextField(`f_c1_${i}`, fmt(v))}</td>`).join("")}
+        </tr>
+        <tr>
+          <td class="col-label"><span class="m-math"><b><i>h</i><sub>2</sub>(<i>x</i><sub><i>i</i></sub>) &times; &alpha;<sub>2</sub></b></span></td>
+          ${f.contrib2.map((v, i) => `<td class="col-data">${makeTextField(`f_c2_${i}`, fmt(v))}</td>`).join("")}
+        </tr>
+        <tr>
+          <td class="col-label"><span class="m-math"><b><i>h</i><sub>3</sub>(<i>x</i><sub><i>i</i></sub>) &times; &alpha;<sub>3</sub></b></span></td>
+          ${f.contrib3.map((v, i) => `<td class="col-data">${makeTextField(`f_c3_${i}`, fmt(v))}</td>`).join("")}
+        </tr>
+        <tr>
+          <td class="col-label">
+            <span class="m-math"><b><span class="m-sum"><span class="m-sum-lim">3</span><span class="m-sum-sym">&sum;</span><span class="m-sum-lim"><i>t</i>=1</span></span> <i>h</i><sub><i>t</i></sub>(<i>x</i><sub><i>i</i></sub>) &times; &alpha;<sub><i>t</i></sub></b></span>
+          </td>
+          ${f.sumContrib.map((v, i) => `<td class="col-data">${makeTextField(`f_sum_${i}`, fmt(v))}</td>`).join("")}
+        </tr>
+        <tr class="row-no-border">
+          <td class="col-label"><span class="m-math"><b><i>y</i><sub>pred</sub></b></span></td>
+          ${f.yPred.map((v, i) => `<td class="col-data">${makeSelectField(`f_ypred_${i}`, v)}</td>`).join("")}
+        </tr>
+      `;
+
+      html += `</tbody>`;
+      table.innerHTML = html;
+
+      const pct = ((f.correctCount / f.total) * 100).toFixed(0);
+      document.getElementById("accuracyInline").innerHTML =
+        `Akurasi Ensemble: <strong>${f.correctCount}/${f.total} (${pct}%)</strong> &middot; Klik ikon copy di dalam tiap kotak untuk menyalin.`;
+    }
+
+    function renderExplanations() {
+      const grid = document.getElementById("explanationGrid");
+      const mList = state.solution.models;
+      const f = state.solution.final;
+
+      const boxes = mList.map(mod => {
+        const wrong = mod.h.map((hi, i) => (hi !== state.y[i] ? i + 1 : null)).filter(Boolean);
+        return `
+          <div class="explain-box">
+            <h4>Model ${mod.t}</h4>
+            <ul>
+              <li>Salah klasifikasi: ${wrong.length ? `Data ke-${wrong.join(", ")}` : "0 data"}.</li>
+              <li><span class="mono">ε${mod.t} = ${fmt(mod.eps)}</span></li>
+              <li><span class="mono">α${mod.t} = 0.5 × ln((1 − ${fmt(mod.eps)}) / ${fmt(mod.eps)}) = ${fmt(mod.alpha)}</span></li>
+              ${mod.Z !== null ? `<li><span class="mono">Z${mod.t} = ${fmt(mod.Z)}</span> &rarr; normalisasi ke <span class="mono">W${mod.t}(i)</span></li>` : `<li>Weak model terakhir (tanpa update bobot).</li>`}
+            </ul>
+          </div>
+        `;
+      }).join("");
+
+      const finalBox = `
+        <div class="explain-box">
+          <h4>Prediksi Akhir (${f.correctCount}/${f.total} Benar)</h4>
+          <ul>
+            <li>Skor tiap data = <span class="mono">h₁α₁ + h₂α₂ + h₃α₃</span>.</li>
+            <li>Contoh Data 1: <span class="mono">${fmt(f.contrib1[0])} + (${fmt(f.contrib2[0])}) + (${fmt(f.contrib3[0])}) = ${fmt(f.sumContrib[0])}</span> &rarr; <span class="mono">y_pred = ${f.yPred[0]}</span>.</li>
+          </ul>
+        </div>
+      `;
+
+      grid.innerHTML = boxes + finalBox;
+    }
+
+    function renderAll(autoFill = true) {
+      computeAdaBoost();
+      renderDataset();
+      renderWorkspace();
+      renderExplanations();
+      if (autoFill) fillAllAnswers();
+    }
+
+    function fillAllAnswers() {
+      document.querySelectorAll(".ikn-input, .ikn-select").forEach(el => {
+        el.value = el.dataset.expected;
+        const box = document.getElementById(`box_${el.id}`);
+        if (box) box.classList.remove("is-correct", "is-wrong");
+      });
+    }
+
+    function clearAnswersOnly() {
+      document.querySelectorAll(".ikn-input, .ikn-select").forEach(el => {
+        el.value = "";
+        const box = document.getElementById(`box_${el.id}`);
+        if (box) box.classList.remove("is-correct", "is-wrong");
+      });
+      setNote("Semua field jawaban dikosongkan (Data Set tetap dipertahankan). Klik 'Hitung' untuk mengisi ulang.", "info");
+    }
+
+    function clearAllFields() {
+      // 1. Kosongkan seluruh Data Set (x_i dan y_i)
+      state.x = Array(10).fill(null);
+      state.y = Array(10).fill(null);
+      state.solution = null;
+
+      for (let i = 0; i < 10; i++) {
+        const xEl = document.getElementById(`ds_x_${i}`);
+        const yEl = document.getElementById(`ds_y_${i}`);
+        if (xEl) {
+          xEl.value = "";
+          xEl.classList.remove("is-missing");
+        }
+        if (yEl) {
+          yEl.value = "";
+          yEl.classList.remove("is-missing");
+        }
+      }
+
+      // 2. Kosongkan seluruh tampilan x_i, y_i di tabel model & seluruh field jawaban
+      document.querySelectorAll(".ikn-input, .ikn-select").forEach(el => {
+        el.value = "";
+        el.dataset.expected = "";
+        const box = document.getElementById(`box_${el.id}`);
+        if (box) box.classList.remove("is-correct", "is-wrong");
+      });
+
+      document.querySelectorAll("#mainWorkspaceTable td.col-data").forEach(td => {
+        if (!td.querySelector(".ikn-field-box")) {
+          // Biarkan W0(i) tetap 0.1, kosongkan tampilan x_i dan y_i
+          if (td.textContent.trim() !== "0.1") {
+            td.textContent = "-";
+          }
+        }
+      });
+
+      document.getElementById("accuracyInline").innerHTML =
+        `Data dikosongkan. Isi seluruh <strong>x<sub>i</sub></strong> dan <strong>y<sub>i</sub></strong> pada Data Set, lalu klik <strong>Hitung</strong>.`;
+      document.getElementById("explanationGrid").innerHTML =
+        `<div class="explain-box">Masukkan data baru pada tabel <strong>Data Set</strong> (dan sesuaikan Rule jika perlu), lalu klik tombol <strong>Hitung</strong> untuk melihat hasil &amp; penjelasan.</div>`;
+
+      setNote("Semua data & jawaban dikosongkan. Silakan masukkan xᵢ dan yᵢ baru lalu klik tombol 'Hitung'.", "info");
+
+      const firstInput = document.getElementById("ds_x_0");
+      if (firstInput) firstInput.focus();
+    }
+
+    function calculateAndFill() {
+      const ds = readDatasetFromDOM();
+      if (!ds) {
+        setNote("Lengkapi seluruh 10 nilai xᵢ dan yᵢ (1 atau -1) pada Data Set terlebih dahulu (kotak merah masih kosong).", "warn");
+        return;
+      }
+
+      state.x = ds.x;
+      state.y = ds.y;
+      state.decimals = parseInt(document.getElementById("decimalSelect").value, 10);
+
+      computeAdaBoost();
+      renderWorkspace();
+      renderExplanations();
+      fillAllAnswers();
+
+      setNote("Perhitungan selesai! Seluruh field Model 1, Model 2, Model 3, dan Prediksi Akhir telah terisi.", "success");
+    }
+
+    function copyField(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const text = el.value !== "" ? el.value : el.dataset.expected;
+      if (!text) {
+        showToast("Field masih kosong");
+        return;
+      }
+      const done = () => {
+        btn.classList.add("copied");
+        btn.innerHTML = CHECK_SVG;
+        showToast(`Tersalin: ${text}`);
+        setTimeout(() => {
+          btn.classList.remove("copied");
+          btn.innerHTML = COPY_SVG;
+        }, 1100);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); cb(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 1500);
+    }
+
+    function setNote(msg, type = "info") {
+      const n = document.getElementById("statusNote");
+      n.className = `status-note show status-${type}`;
+      n.textContent = msg;
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key] || PRESETS.soal2;
+      state.x = [...p.x];
+      state.y = [...p.y];
+      state.rules = p.rules.map(r => ({ ...r }));
+      state.decimals = parseInt(document.getElementById("decimalSelect").value, 10);
+      renderAll(true);
+      document.getElementById("statusNote").classList.remove("show");
+    }
+
+    function resetCurrentPreset() {
+      applyPreset(document.getElementById("presetSelect").value);
+      setNote("Data soal & jawaban dikembalikan ke default.", "info");
+    }
+
+    function onDecimalChange() {
+      state.decimals = parseInt(document.getElementById("decimalSelect").value, 10);
+      const ds = readDatasetFromDOM();
+      if (ds) {
+        state.x = ds.x;
+        state.y = ds.y;
+        computeAdaBoost();
+        renderWorkspace();
+        renderExplanations();
+        fillAllAnswers();
+      }
+    }
+
+    function updateRule(idx, field, val) {
+      if (field === "threshold") {
+        const n = parseFloat(val);
+        if (isNaN(n)) return;
+        state.rules[idx].threshold = n;
+      } else if (field === "thenVal" || field === "elseVal") {
+        state.rules[idx][field] = parseInt(val, 10);
+      } else {
+        state.rules[idx][field] = val;
+      }
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".ikn-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tabId}`).classList.add("active");
+      btn.classList.add("active");
+      document.getElementById("explainCard").style.display = tabId === "soal" ? "block" : "none";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      applyPreset("soal2");
+    });
+  </script>
+</body>
+</html>
