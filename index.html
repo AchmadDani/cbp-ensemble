@@ -1095,10 +1095,11 @@
               <span class="m-math">
                 &alpha;<sub><i>t</i></sub> =
                 <span class="m-frac"><span class="m-frac-num">1</span><span class="m-frac-den">2</span></span>
-                log<span style="font-size:1.35em;">(</span>
+                log<sub>10</sub><span style="font-size:1.35em;">(</span>
                 <span class="m-frac"><span class="m-frac-num">1 &minus; &epsilon;<sub><i>t</i></sub></span><span class="m-frac-den">&epsilon;<sub><i>t</i></sub></span></span>
                 <span style="font-size:1.35em;">)</span>
               </span>
+              <span style="font-family: inherit; font-size: 12px; color: var(--text-muted);">(LOG basis 10, misal log<sub>10</sub>(100) = 2)</span>
             </div>
 
             <div class="algo-row indent-deep">
@@ -1221,7 +1222,7 @@
         const eps = weightedErr.reduce((a, b) => a + b, 0);
 
         const safeEps = Math.min(Math.max(eps, 1e-12), 1 - 1e-12);
-        const alpha = 0.5 * Math.log((1 - safeEps) / safeEps);
+        const alpha = 0.5 * Math.log10((1 - safeEps) / safeEps);
 
         let expTerms = null;
         let Z = null;
@@ -1514,7 +1515,7 @@
             <ul>
               <li>Salah klasifikasi: ${wrong.length ? `Data ke-${wrong.join(", ")}` : "0 data"}.</li>
               <li><span class="mono">ε${mod.t} = ${fmt(mod.eps)}</span></li>
-              <li><span class="mono">α${mod.t} = 0.5 × ln((1 − ${fmt(mod.eps)}) / ${fmt(mod.eps)}) = ${fmt(mod.alpha)}</span></li>
+              <li><span class="mono">α${mod.t} = 0.5 × log₁₀((1 − ${fmt(mod.eps)}) / ${fmt(mod.eps)}) = ${fmt(mod.alpha)}</span></li>
               ${mod.Z !== null ? `<li><span class="mono">Z${mod.t} = ${fmt(mod.Z)}</span> &rarr; normalisasi ke <span class="mono">W${mod.t}(i)</span></li>` : `<li>Weak model terakhir (tanpa update bobot).</li>`}
             </ul>
           </div>

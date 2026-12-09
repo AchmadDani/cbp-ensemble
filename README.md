@@ -9,6 +9,7 @@ Simulator interaktif dan kalkulator **AdaBoost (3 Weak Models, 10 Data Points)**
 - **Tombol Copy di Setiap Field:** Setiap sel jawaban dilengkapi tombol *one-click copy* untuk menyalin nilai dengan cepat.
 - **Mode Latihan & Pemeriksaan:** Tersedia tombol untuk mengosongkan seluruh field jawaban, mengisi manual, dan memeriksa ketepatan jawaban secara otomatis.
 - **Penjelasan Step-by-Step & Tab Teori:** Menampilkan substitusi perhitungan dinamis sesuai input aktif serta pseudocode resmi algoritma AdaBoost dengan tipografi matematika native (berjalan penuh secara offline).
+- **Basis Logaritma CBP:** Perhitungan bobot weak model ($\alpha_t$) menggunakan **LOG basis 10** ($\log_{10}$, misalnya $\log_{10}(100) = 2$), bukan Log Natural ($\ln$).
 
 ## Cara Menggunakan
 
